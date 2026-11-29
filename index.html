@@ -61,6 +61,44 @@
       margin-right: 1rem;
     }
 
+    .navdrop {
+      display: inline-block;
+      position: relative;
+      margin-right: 1rem;
+    }
+
+    .navdrop summary {
+      cursor: pointer;
+      list-style: none;
+      color: #0000ee;
+      text-decoration: underline;
+    }
+
+    .navdrop summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .navdrop[open] summary .caret {
+      display: inline-block;
+      transform: rotate(90deg);
+    }
+
+    .navdrop .menu {
+      position: absolute;
+      left: 0;
+      top: 100%;
+      z-index: 10;
+      margin-top: 0.25rem;
+      padding: 0.3rem 0.6rem;
+      background: #fff;
+      border: 1px solid #111;
+      white-space: nowrap;
+    }
+
+    .navdrop .menu a {
+      margin-right: 0;
+    }
+
     .portrait {
       width: 120px;
       height: auto;
@@ -86,6 +124,10 @@
           <a href="#about">About</a>
           <a href="#research">Research</a>
           <a href="notes/">Notes</a>
+          <details class="navdrop">
+            <summary>Data <span class="caret">&rsaquo;</span></summary>
+            <div class="menu"><a href="chorus/">CHORUS</a></div>
+          </details>
           <a href="#publications">Publications</a>
           <a href="#talks">Talks</a>
           <a href="#cv">CV</a>
@@ -295,5 +337,12 @@
       </ul>
     </section>
   </main>
+  <script>
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll("details.navdrop[open]").forEach(function (d) {
+        if (!d.contains(e.target)) d.removeAttribute("open");
+      });
+    });
+  </script>
 </body>
 </html>
