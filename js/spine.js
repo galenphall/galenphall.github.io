@@ -32,8 +32,11 @@ function buildPaperCircles(nPub, nWip) {
   const gL = $('pcL'), gR = $('pcR'); gL.innerHTML = ''; gR.innerHTML = '';
   const need = Math.max(0, nPub + nWip - 1);            // the big circle is paper #1
   let slots = PAPER_SLOTS.slice(Math.max(0, PAPER_SLOTS.length - need));
-  for (let k = 0; slots.length < need; k++)              // more papers than slots: extend the row leftward
-    slots.unshift({ id: 'X' + k, cx: 794 - 58 * k, cy: 23, r: 21, fill: ROW_BLUES[k % 4], w: 2.3 });
+  // more papers than slots: extend the row leftward to x=562, then wrap into rows above (1026 → 562)
+  for (let k = 0; slots.length < need; k++) {
+    const row = k < 5 ? 0 : 1 + Math.floor((k - 5) / 9), col = k < 5 ? k : (k - 5) % 9;
+    slots.unshift({ id: 'X' + k, cx: row ? 1026 - 58 * col : 794 - 58 * col, cy: 23 - 58 * row, r: 21, fill: ROW_BLUES[k % 4], w: 2.3 });
+  }
   const used = new Set(slots.map(s => s.id));
   const open = new Set([...new Set([...OPEN_PREF.filter(id => used.has(id)), ...slots.map(s => s.id)])].slice(0, nWip));
   // draw in composition order (row, pair, molecule) so overlaps read the same as the mockup
@@ -62,6 +65,9 @@ function buildTalkRow(nTalks) {
     } else mk('rect', { x, y: cy - s / 2, width: s, height: s, fill: '#e8742a', class: 'pf' }, tr);
     x += s + 12;
   }
+  const k = Math.min(1, (1090 - 161) / Math.max(1, x - 12 - 161));   // many talks: shrink the row to fit
+  if (k < 1) tr.setAttribute('transform', `translate(161 ${cy}) scale(${k.toFixed(4)}) translate(-161 ${-cy})`);
+  else tr.removeAttribute('transform');
 }
 
 // Data: hex tile map of the 26 CHORUS states.
@@ -300,7 +306,7 @@ export function layoutPhone() {
 
   // spine: head sweeps under the name, then the gutter threads every block
   const order = ['about', 'about2', 'research', 'talks', 'data', 'notes', 'cv'];
-  const blocks = order.map((id, i) => { const e = $(id); return { top: e.offsetTop, bottom: e.offsetTop + e.offsetHeight, swing: i % 2 ? 14 : 22 }; });
+  const blocks = order.map((id, i) => { const e = $(id); return { top: e.offsetTop, bottom: e.offsetTop + e.offsetHeight, swing: i % 2 ? 10 : 16 }; });   // 34 + 16 + bead r 11 < 64
   const end = $('end'), endY = end.offsetTop + 16;
   $('deco-end').setAttribute('transform', `translate(${GX - 180} ${endY - 40})`);
   const head = [[W - 32, 104], [W - 70, 134], [W * .55, 160], [150, 176], [70, 186]];
@@ -438,8 +444,9 @@ let mode = null, mountedW = 0;
 // Idempotent: rebuilds layout, spine and bead for the current window.
 export function mount(opts = {}) {
   B.reduced = opts.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  mode = modeFor(window.innerWidth);
-  mountedW = window.innerWidth;
+  // clientWidth is the layout viewport: pinch-zoom on iOS shrinks innerWidth, not this
+  mode = modeFor(document.documentElement.clientWidth);
+  mountedW = document.documentElement.clientWidth;
   document.documentElement.classList.toggle('phone', mode === 'phone');
   buildGlyphs();
   const { d, endY, pageH: h } = mode === 'phone' ? layoutPhone() : layoutDesktop();
@@ -462,7 +469,8 @@ function wire() {
     clearTimeout(t);
     t = setTimeout(() => {
       // phone text reflows with width, and crossing the breakpoint swaps compositions
-      if (modeFor(window.innerWidth) !== mode || (mode === 'phone' && window.innerWidth !== mountedW)) mount();
+      const w = document.documentElement.clientWidth;
+      if (modeFor(w) !== mode || (mode === 'phone' && w !== mountedW)) mount();
     }, 150);
   });
 }
