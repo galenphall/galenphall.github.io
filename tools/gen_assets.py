@@ -23,6 +23,8 @@ def tile(seed, base_deg, n, out):
     print(out, 'coverage', round(s,3))
 tile(3,-35,2300,'images/tex-a.png')
 tile(9,52,1500,'images/tex-b.png')
-p=Image.open('images/portrait.png').convert('RGB'); p.thumbnail((420,560))
+# portrait: crop the source to the frame's 176:208 shape around face and hat
+p=Image.open('images/portrait-src.webp').convert('RGB')
+x0,y0,w=60,40,880; p=p.crop((x0,y0,x0+w,y0+round(w*208/176))).resize((420,496),Image.LANCZOS)
 p.save('images/portrait.jpg','JPEG',quality=84)
 print('photo',p.size)
