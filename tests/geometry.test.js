@@ -39,3 +39,18 @@ test('phoneWaypoints increasing and bounded', () => {
   assert.ok(p.every(([x]) => x >= 20 && x <= 84));
   assert.ok(p[0][1] <= 100 && p.at(-1)[1] >= 900);
 });
+
+test('catmull monotoneY keeps every control point within its segment (no overshoot past the end)', () => {
+  // a tall block then a short hop to the end ring: plain Catmull-Rom overshoots here
+  const pts = [[22, 5780], [36, 6426], [34, 6494]];
+  const nums = d => d.trim().split(/C/).filter(Boolean).map(s => s.match(/-?[\d.]+/g).map(Number));
+  const segs = nums(catmull(pts, undefined, { monotoneY: true }));
+  let prevY = pts[0][1];
+  for (const [, c1y, , c2y, , y] of segs) {
+    const lo = Math.min(prevY, y), hi = Math.max(prevY, y);
+    assert.ok(c1y >= lo && c1y <= hi && c2y >= lo && c2y <= hi, `control y out of [${lo}, ${hi}]`);
+    prevY = y;
+  }
+  const plain = nums(catmull(pts));
+  assert.ok(plain[1][1] > 6494, 'plain spline overshoots (guards the test fixture)');
+});

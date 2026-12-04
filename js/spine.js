@@ -309,7 +309,7 @@ export function layoutPhone() {
 
   const PH = page.offsetHeight;
   document.querySelectorAll('svg.marks').forEach(m => { m.style.height = PH + 'px'; m.setAttribute('viewBox', `0 0 ${W} ${PH}`); });
-  return { d: 'M' + pts[0].join(' ') + catmull(pts), endY, pageH: PH };
+  return { d: 'M' + pts[0].join(' ') + catmull(pts, undefined, { monotoneY: true }), endY, pageH: PH };
 }
 
 // ---------------------------------------------------------------- bead + trail
@@ -352,16 +352,21 @@ function polyline(a, b) {
   const pb = at(b); return d + 'L' + pb[0].toFixed(1) + ' ' + pb[1].toFixed(1);
 }
 
+// Path length the bead heads for at canvas scroll s. Over the last screenful
+// the target ramps so that at max scroll it sits exactly on the end ring.
+function targetLen(s) {
+  const vh = window.innerHeight / B.scale;
+  const maxS = Math.max(1, (document.documentElement.scrollHeight - window.innerHeight - $('stage').offsetTop) / B.scale);
+  const yT = beadTargetY(s) + clamp((s - (maxS - vh)) / vh, 0, 1) * Math.max(0, B.endY - beadTargetY(maxS));
+  return lenAtY(B.S, yT);
+}
 const REST = [40, 132, 254, 340, 430];
 function frame() {
   requestAnimationFrame(frame);
   const words = document.querySelectorAll('#navwords textPath');
   const sy = canvasScroll(), L = B.S.L, last = B.last;
   B.s += (sy - B.s) * 0.16; if (Math.abs(sy - B.s) < .1) B.s = sy;
-  const vh = window.innerHeight / B.scale;
-  const maxS = Math.max(1, (document.documentElement.scrollHeight - window.innerHeight - $('stage').offsetTop) / B.scale);
-  const yT = beadTargetY(B.s) + clamp((B.s - (maxS - vh)) / vh, 0, 1) * Math.max(0, B.endY - beadTargetY(maxS));
-  const tgt = lenAtY(B.S, yT);
+  const tgt = targetLen(B.s);
   B.len += (tgt - B.len) * 0.2; if (Math.abs(tgt - B.len) < .05) B.len = tgt;
   const pT = smooth(clamp((B.s - 20) / 260, 0, 1));
   B.p += (pT - B.p) * 0.25; if (Math.abs(pT - B.p) < .001) B.p = pT;
@@ -468,5 +473,5 @@ function start() {
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(mount);
 }
 
-window.spine = { mount, buildGlyphs, TOPS };
+window.spineApp = { mount, buildGlyphs, TOPS, dockCheck: () => ({ target: targetLen(canvasScroll()), L: B.S.L }) };   // for console checks (window.spine is the #spine element)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

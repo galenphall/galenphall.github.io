@@ -12,12 +12,19 @@ const f = v => v.toFixed(1).replace(/\.0$/, '');
 
 // Catmull-Rom spline through pts, as cubic Bezier segments (" C ...").
 // firstC1 optionally overrides the first segment's first control point.
-export function catmull(pts, firstC1) {
+// opts.monotoneY clamps control points' y to their segment's y range, so a
+// descending path never dips past a point and climbs back (unevenly spaced
+// points otherwise overshoot).
+export function catmull(pts, firstC1, opts = {}) {
   let d = '';
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1 = (i === 0 && firstC1) ? firstC1 : [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c1 = (i === 0 && firstC1) ? [...firstC1] : [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
     const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    if (opts.monotoneY) {
+      const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+      c1[1] = Math.min(hi, Math.max(lo, c1[1])); c2[1] = Math.min(hi, Math.max(lo, c2[1]));
+    }
     d += ` C ${f(c1[0])} ${f(c1[1])}, ${f(c2[0])} ${f(c2[1])}, ${f(p2[0])} ${f(p2[1])}`;
   }
   return d;
