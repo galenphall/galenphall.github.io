@@ -365,13 +365,14 @@ function frame() {
   B.len += (tgt - B.len) * 0.2; if (Math.abs(tgt - B.len) < .05) B.len = tgt;
   const pT = smooth(clamp((B.s - 20) / 260, 0, 1));
   B.p += (pT - B.p) * 0.25; if (Math.abs(pT - B.p) < .001) B.p = pT;
+  if (B.reduced) { B.len = L; B.p = 0; }          // reduced motion: bead parked at the end, nav at rest
   const len = B.len, p = B.p;
 
   if (last.len === len && last.p === p && last.sy === sy) return;   // nothing moved
 
   if (last.len !== len) {
     const b = at(len); B.bead.setAttribute('cx', b[0].toFixed(1)); B.bead.setAttribute('cy', b[1].toFixed(1));
-    const eff = Math.min(TRAIL, len);
+    const eff = B.reduced ? 0 : Math.min(TRAIL, len);
     B.segs.forEach((el, i) => {
       if (eff < 2) { el.setAttribute('d', ''); return; }
       const a = len - eff + eff * i / SEG; el.setAttribute('d', polyline(a, Math.min(len, a + eff / SEG + 1.5)));
@@ -428,9 +429,12 @@ function applyScale() {
   return k;
 }
 
-let mode = null;
-export function mount() {
+let mode = null, mountedW = 0;
+// Idempotent: rebuilds layout, spine and bead for the current window.
+export function mount(opts = {}) {
+  B.reduced = opts.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   mode = modeFor(window.innerWidth);
+  mountedW = window.innerWidth;
   document.documentElement.classList.toggle('phone', mode === 'phone');
   buildGlyphs();
   const { d, endY, pageH: h } = mode === 'phone' ? layoutPhone() : layoutDesktop();
@@ -447,7 +451,15 @@ function wire() {
   document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', e => {
     e.preventDefault(); setMenu(false); scrollToSection(el.dataset.go);
   }));
-  window.addEventListener('resize', applyScale);
+  let t = 0;
+  window.addEventListener('resize', () => {
+    applyScale();                                  // keep desktop scale live while dragging
+    clearTimeout(t);
+    t = setTimeout(() => {
+      // phone text reflows with width, and crossing the breakpoint swaps compositions
+      if (modeFor(window.innerWidth) !== mode || (mode === 'phone' && window.innerWidth !== mountedW)) mount();
+    }, 150);
+  });
 }
 
 function start() {

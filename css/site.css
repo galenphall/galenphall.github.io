@@ -94,3 +94,4 @@ html.phone .burger { border-radius:50%; background:radial-gradient(closest-side,
 html.phone .burger svg { margin:4px; }
 html.phone .list { width:auto; }
 html.phone .block { max-width:620px; }
+@media (prefers-reduced-motion: reduce) { .menu::before, .menu .drop, .menu a { transition:none !important; } }
