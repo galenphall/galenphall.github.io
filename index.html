@@ -50,9 +50,12 @@
     </g>
 
     <!-- the spine itself -->
-    <g filter="url(#pen)" stroke="#26231f" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path id="spine" d="" stroke-width="3"/>
-      <path class="dk" d="M572 496 C 650 420, 800 396, 880 440 C 950 480, 905 540, 862 580 C 832 610, 834 650, 838 696" stroke="#9a9790" stroke-width="2"/>
+    <!-- the spine is drawn by js as short pieces, each with its own small filter region:
+         iOS Safari drops filters on very tall elements, so one filtered path vanished there -->
+    <defs id="spineFilters"></defs>
+    <g stroke="#26231f" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g id="spine" stroke-width="3"></g>
+      <path class="dk" filter="url(#pen)" d="M572 496 C 650 420, 800 396, 880 440 C 950 480, 905 540, 862 580 C 832 610, 834 650, 838 696" stroke="#9a9790" stroke-width="2"/>
     </g>
 
     <!-- ============ END ============ -->

@@ -341,9 +341,26 @@ const col = t => {
 
 const B = { segs: [], bead: null, S: null, endY: 0, scale: 1, last: {}, s: 0, len: 0, p: 0, running: false, frames: 0, mounts: 0 };
 
+// The inked spine: the sampled path cut into pieces of about CHUNK samples,
+// each with a pen filter whose region is just that piece's box. The noise is in
+// page coordinates, so the wobble is continuous across the joins.
+const CHUNK = 160, PAD = 10;
+function drawSpine(g, P) {
+  const defs = $('spineFilters'); g.innerHTML = ''; defs.innerHTML = '';
+  for (let a = 0, n = 0; a < P.length - 1; a += CHUNK, n++) {
+    const pts = P.slice(a, Math.min(P.length, a + CHUNK + 1));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const f = mk('filter', { id: 'penS' + n, filterUnits: 'userSpaceOnUse', x: x0 - PAD, y: y0 - PAD, width: x1 - x0 + 2 * PAD, height: y1 - y0 + 2 * PAD }, defs);
+    mk('feTurbulence', { type: 'fractalNoise', baseFrequency: '.035', numOctaves: 2, seed: 4, result: 'n' }, f);
+    mk('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 3.2, xChannelSelector: 'R', yChannelSelector: 'G' }, f);
+    mk('path', { d: 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L'), filter: `url(#penS${n})` }, g);
+  }
+}
+
 export function initBead(d, opts) {
   const travel = $('travel'), spine = $('spine'), trailG = $('trail');
-  travel.setAttribute('d', d); spine.setAttribute('d', d);
+  travel.setAttribute('d', d);
   trailG.innerHTML = ''; B.segs = [];
   for (let i = 0; i < SEG; i++) {
     const t = i / (SEG - 1);
@@ -351,6 +368,7 @@ export function initBead(d, opts) {
   }
   B.bead = mk('circle', { r: 11, fill: INK }, trailG);
   B.S = cumMaxSamples(travel, STEP);
+  drawSpine(spine, B.S.pts);
   B.endY = opts.endY; B.scale = opts.scale || 1; B.last = {};
   B.words = [...document.querySelectorAll('#navwords textPath')];
   // snap to where the new layout puts the bead, so it doesn't sweep in from its old spot
