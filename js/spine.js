@@ -29,7 +29,7 @@ const OPEN_PREF = ['M5', 'R4', 'R3', 'R2', 'R1', 'B', 'M1', 'M4', 'M2', 'M3', 'A
 const ROW_BLUES = ['#2497d3', '#2661aa', '#7cc6ea', '#2a78d6'];
 
 function buildPaperCircles(nPub, nWip) {
-  const gL = $('pcL'), gR = $('pcR'); gL.innerHTML = ''; gR.innerHTML = '';
+  const gL = $('pcL'), gR = $('pcR'), gRow = $('pcRow'); gL.innerHTML = ''; gR.innerHTML = ''; gRow.innerHTML = '';
   const need = Math.max(0, nPub + nWip - 1);            // the big circle is paper #1
   let slots = PAPER_SLOTS.slice(Math.max(0, PAPER_SLOTS.length - need));
   // more papers than slots: extend the row leftward to x=562, then wrap into rows above (1026 → 562)
@@ -42,7 +42,7 @@ function buildPaperCircles(nPub, nWip) {
   // draw in composition order (row, pair, molecule) so overlaps read the same as the mockup
   slots.sort((a, b) => PAPER_SLOTS.indexOf(a) - PAPER_SLOTS.indexOf(b));
   for (const s of slots) {
-    const g = (s.id === 'A' || s.id === 'B') ? gL : gR;
+    const g = (s.id === 'A' || s.id === 'B') ? gL : /^[RX]/.test(s.id) ? gRow : gR;
     if (open.has(s.id)) { mk('circle', { cx: s.cx, cy: s.cy, r: s.r, fill: PAPER, stroke: INK, 'stroke-width': s.w, filter: 'url(#pen)' }, g); continue; }
     mk('circle', { class: 'pf', cx: s.cx, cy: s.cy, r: s.r, fill: s.fill }, g);
     mk('circle', { cx: s.cx, cy: s.cy, r: s.r, fill: 'none', stroke: INK, 'stroke-width': s.w, filter: 'url(#pen)' }, g);
@@ -200,10 +200,10 @@ export function layoutDesktop() {
 const DESKTOP_ATTRS = [
   ['namePath', 'd', 'M150 322 C 300 266, 560 214, 760 190'],
   ['nameText', 'font-size', '72'],
-  ['nameTP', 'startOffset', '15%'],
+  ['nameTP', 'startOffset', '24%'],
   ['startNode', 'cx', '846'], ['startNode', 'cy', '102'],
   ['pframe', 'transform', ''],
-  ['deco-about', 'transform', ''], ['rtL', 'transform', ''], ['rtR', 'transform', ''],
+  ['deco-about', 'transform', ''], ['rtL', 'transform', ''], ['rtR', 'transform', ''], ['rtRow', 'transform', ''],
   ['tk', 'transform', ''], ['dt', 'transform', ''], ['nt', 'transform', ''], ['timelineV', 'transform', ''],
 ];
 function restoreDesktop() {
@@ -247,10 +247,16 @@ function buildTimelineV() {
 }
 
 // Glyph bands: each section's marks, fitted into a band above its heading.
-// A piece is a list of groups sharing one transform; pieces sit side by side.
+// A piece is a list of groups sharing one transform; pieces sit side by side,
+// packed left unless justify is 'between' (first left, last right) or 'end'
+// (all right). valign 'bottom' drops shorter pieces to the band's floor.
+// Research is split so its marks frame the text: the big cluster opens the
+// block top-left with the paper row leading into the heading, and the
+// molecule closes it bottom-right.
 const BANDS = [
   { block: 'about', band: 'band-about', parents: [], pieces: [['deco-about']], maxK: .72, capH: 140 },
-  { block: 'research', band: 'band-research', parents: ['deco-research-top'], pieces: [['deco-research', 'rtL'], ['rtR']], maxK: 1, capH: 210 },
+  { block: 'research', band: 'band-research', parents: ['deco-research-top'], pieces: [['deco-research', 'rtL'], ['rtRow']], justify: 'between', valign: 'bottom', maxK: 1, capH: 210 },
+  { block: 'research', band: 'band-research-end', parents: [], pieces: [['rtR']], justify: 'end', maxK: .8, capH: 150 },
   { block: 'talks', band: 'band-talks', parents: ['deco-talks'], pieces: [['tk']], maxK: 1, capH: 110 },
   { block: 'data', band: 'band-data', parents: ['deco-data'], pieces: [['dt']], maxK: 1, capH: 260 },
   { block: 'notes', band: 'band-notes', parents: ['deco-notes'], pieces: [['nt']], maxK: 1, capH: 90 },
@@ -293,14 +299,17 @@ export function layoutPhone() {
     return { b, boxes, k, maxH };
   });
   for (const { b, boxes, k, maxH } of plans) {
-    const blk = $(b.block), band = $(b.band);
-    let x = blk.offsetLeft;
+    const blk = $(b.block), band = $(b.band), bw = Math.min(avail, blk.clientWidth);
+    const used = boxes.reduce((a, x) => a + x.w * k, 0) + GAP * (boxes.length - 1);
+    const spare = Math.max(0, bw - used);
+    let x = blk.offsetLeft + (b.justify === 'end' ? spare : 0);
+    const gap = GAP + (b.justify === 'between' && boxes.length > 1 ? spare / (boxes.length - 1) : 0);
     const top = blk.offsetTop + band.offsetTop;
     b.pieces.forEach((ids, i) => {
-      const bx = boxes[i], y = top + (maxH - bx.h) * k / 2;
+      const bx = boxes[i], y = top + (maxH - bx.h) * k * (b.valign === 'bottom' ? 1 : .5);
       const tf = `translate(${(x - bx.x * k).toFixed(1)} ${(y - bx.y * k).toFixed(1)}) scale(${k.toFixed(4)})`;
       ids.forEach(id => $(id).setAttribute('transform', tf));
-      x += bx.w * k + GAP;
+      x += bx.w * k + gap;
     });
   }
 
