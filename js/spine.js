@@ -330,7 +330,7 @@ const col = t => {
   return 'rgb(124,198,234)';
 };
 
-const B = { segs: [], bead: null, S: null, endY: 0, scale: 1, last: {}, s: 0, len: 0, p: 0, running: false };
+const B = { segs: [], bead: null, S: null, endY: 0, scale: 1, last: {}, s: 0, len: 0, p: 0, running: false, frames: 0, mounts: 0 };
 
 export function initBead(d, opts) {
   const travel = $('travel'), spine = $('spine'), trailG = $('trail');
@@ -343,8 +343,16 @@ export function initBead(d, opts) {
   B.bead = mk('circle', { r: 11, fill: INK }, trailG);
   B.S = cumMaxSamples(travel, STEP);
   B.endY = opts.endY; B.scale = opts.scale || 1; B.last = {};
-  if (!B.running) { B.running = true; B.s = canvasScroll(); requestAnimationFrame(frame); }
+  B.words = [...document.querySelectorAll('#navwords textPath')];
+  // snap to where the new layout puts the bead, so it doesn't sweep in from its old spot
+  B.s = canvasScroll();
+  B.len = B.reduced ? B.S.L : targetLen(B.s);
+  B.p = B.reduced ? 0 : smooth(clamp((B.s - 20) / 260, 0, 1));
+  kick();
 }
+
+// The frame loop runs only while something is moving; scroll and resize restart it.
+function kick() { if (!B.raf && B.S) B.raf = requestAnimationFrame(frame); }
 
 const canvasScroll = () => Math.max(0, window.scrollY - $('stage').offsetTop) / B.scale;
 const at = l => {
@@ -354,7 +362,7 @@ const at = l => {
 function polyline(a, b) {
   const P = B.S.pts, pa = at(a);
   let d = 'M' + pa[0].toFixed(1) + ' ' + pa[1].toFixed(1);
-  for (let i = Math.ceil(a / STEP); i * STEP < b; i++) d += 'L' + P[i][0].toFixed(1) + ' ' + P[i][1].toFixed(1);
+  for (let i = Math.ceil(a / STEP); i * STEP < b && i < P.length; i++) d += 'L' + P[i][0].toFixed(1) + ' ' + P[i][1].toFixed(1);
   const pb = at(b); return d + 'L' + pb[0].toFixed(1) + ' ' + pb[1].toFixed(1);
 }
 
@@ -368,8 +376,8 @@ function targetLen(s) {
 }
 const REST = [40, 132, 254, 340, 430];
 function frame() {
-  requestAnimationFrame(frame);
-  const words = document.querySelectorAll('#navwords textPath');
+  B.frames++; B.raf = 0;
+  const words = B.words;
   const sy = canvasScroll(), L = B.S.L, last = B.last;
   B.s += (sy - B.s) * 0.16; if (Math.abs(sy - B.s) < .1) B.s = sy;
   const tgt = targetLen(B.s);
@@ -379,7 +387,8 @@ function frame() {
   if (B.reduced) { B.len = L; B.p = 0; }          // reduced motion: bead parked at the end, nav at rest
   const len = B.len, p = B.p;
 
-  if (last.len === len && last.p === p && last.sy === sy) return;   // nothing moved
+  if (last.len === len && last.p === p && last.sy === sy) return;   // nothing moved: let the loop sleep
+  kick();
 
   if (last.len !== len) {
     const b = at(len); B.bead.setAttribute('cx', b[0].toFixed(1)); B.bead.setAttribute('cy', b[1].toFixed(1));
@@ -420,9 +429,14 @@ function placeBurger() {
 // ---------------------------------------------------------------- wiring
 
 function scrollToSection(id) {
-  if (mode === 'phone') { window.scrollTo({ top: Math.max(0, $(id).offsetTop - 16), behavior: 'smooth' }); return; }
-  const y = id === 'about' ? 440 : (TOPS[id] ?? 0) - 120;
-  window.scrollTo({ top: $('stage').offsetTop + y * B.scale, behavior: 'smooth' });
+  const behavior = B.reduced ? 'auto' : 'smooth';
+  const top = mode === 'phone' ? Math.max(0, $(id).offsetTop - 16)
+    : $('stage').offsetTop + (id === 'about' ? 440 : (TOPS[id] ?? 0) - 120) * B.scale;
+  window.scrollTo({ top, behavior });
+  // keyboard and screen-reader users continue from the section they picked
+  const target = $(id).querySelector('h2') || $(id);
+  target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
 }
 
 function setMenu(open) {
@@ -436,13 +450,14 @@ function applyScale() {
   const k = mode === 'phone' ? 1 : scaleFor(document.documentElement.clientWidth);
   document.documentElement.style.setProperty('--s', k);
   $('stage').style.height = Math.ceil(pageH * k) + 'px';
-  B.scale = k; B.last.sy = null;
+  B.scale = k; B.last.sy = null; kick();
   return k;
 }
 
 let mode = null, mountedW = 0;
 // Idempotent: rebuilds layout, spine and bead for the current window.
 export function mount(opts = {}) {
+  B.mounts++;
   B.reduced = opts.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // clientWidth is the layout viewport: pinch-zoom on iOS shrinks innerWidth, not this
   mode = modeFor(document.documentElement.clientWidth);
@@ -463,6 +478,10 @@ function wire() {
   document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', e => {
     e.preventDefault(); setMenu(false); scrollToSection(el.dataset.go);
   }));
+  window.addEventListener('scroll', kick, { passive: true });
+  let ft = 0;
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { clearTimeout(ft); ft = setTimeout(mount, 100); });
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => mount());
   let t = 0;
   window.addEventListener('resize', () => {
     applyScale();                                  // keep desktop scale live while dragging
@@ -481,5 +500,6 @@ function start() {
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(mount);
 }
 
-window.spineApp = { mount, buildGlyphs, TOPS, dockCheck: () => ({ target: targetLen(canvasScroll()), L: B.S.L }) };   // for console checks (window.spine is the #spine element)
+window.spineApp = { mount, buildGlyphs, TOPS, dockCheck: () => ({ target: targetLen(canvasScroll()), L: B.S.L }),
+  state: () => ({ len: B.len, frames: B.frames, mounts: B.mounts }) };   // for console checks (window.spine is the #spine element)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
