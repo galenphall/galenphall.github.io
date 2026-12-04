@@ -58,3 +58,19 @@ export const modeFor = vw => (vw >= MODE_BREAK ? 'desktop' : 'phone');
 // Desktop canvas (1120px, designed for a 1170px window) scaled to the window,
 // capped so the texture tiles stay crisp on big monitors.
 export const scaleFor = vw => Math.min(vw / 1170, 1.25);
+
+// Phone spine: runs down a left gutter, swinging out a little near the top of
+// each block and leaning back in through its middle. Points stay left of the
+// text column and strictly descend; one point per half-block keeps the curve
+// loose where blocks meet.
+export function phoneWaypoints(blocks, gutterX = 34) {
+  const first = blocks[0], last = blocks[blocks.length - 1];
+  const pts = [[gutterX + first.swing, first.top]];
+  for (const b of blocks) {
+    const h = b.bottom - b.top;
+    if (b !== first) pts.push([gutterX + b.swing, b.top + Math.min(60, h * 0.2)]);
+    pts.push([gutterX - 12, b.top + h * 0.62]);
+  }
+  pts.push([gutterX + 2, last.bottom]);
+  return pts;
+}

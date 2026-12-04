@@ -66,3 +66,31 @@ a.inl { color:var(--ink); text-decoration:none; border-bottom:1.5px solid #2497d
 .menu a:nth-of-type(4){top:176px;transition-delay:.15s} .menu a:nth-of-type(5){top:214px;transition-delay:.19s} .menu a:nth-of-type(6){top:252px;transition-delay:.23s} .menu a:nth-of-type(7){top:290px;transition-delay:.27s}
 
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+
+/* ---------------- phone composition (html.phone is set before first paint, then kept by js) ---------------- */
+.band, .ph { display:none; }
+html.phone .dk { display:none; }
+html.phone .ph { display:inline; }
+html.phone .stage { height:auto !important; overflow:hidden; }
+html.phone .page { position:relative; left:auto; margin:0; width:auto; height:auto !important; transform:none;
+                   padding:206px 22px 72px 64px; font-size:17.5px; line-height:1.55; }
+html.phone .marks { width:100%; }
+html.phone .portrait { left:22px; top:22px; width:92px; height:109px; }
+html.phone .block { position:relative; left:auto; top:auto !important; width:auto; margin:0 0 52px; }
+html.phone .about1 { margin-bottom:0; }
+html.phone .band { display:block; }
+html.phone .research .spacer { display:none; }
+html.phone .sh { position:static; width:auto; height:auto; margin:6px 0 14px; overflow:visible; clip:auto; white-space:normal;
+                 font-weight:500; font-size:25px; letter-spacing:.2em; line-height:1.2; text-transform:uppercase; }
+html.phone .sh a { color:inherit; text-decoration:none; }
+html.phone .big { font-size:20px; }
+html.phone .list li { font-size:16.5px; }
+html.phone .list .m { font-size:14.5px; }
+html.phone .cols2, html.phone .cols3 { display:block; }
+html.phone .cols2 > div, html.phone .cols3 > div { margin-bottom:26px; }
+html.phone .cols3 svg { width:180px; height:69px; }
+html.phone .end { margin-bottom:0; }
+html.phone .burger { border-radius:50%; background:radial-gradient(closest-side, var(--paper) 70%, rgba(248,246,241,0)); width:60px; height:56px; }
+html.phone .burger svg { margin:4px; }
+html.phone .list { width:auto; }
+html.phone .block { max-width:620px; }

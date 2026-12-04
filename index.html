@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.toggle('phone', innerWidth < 960)</script>
 <script type="module" src="js/spine.js"></script>
 </head>
 <body>
@@ -34,6 +35,7 @@
       <linearGradient id="gSq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eda100"/><stop offset="1" stop-color="#e5762a"/></linearGradient>
       <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a47c4"/><stop offset=".5" stop-color="#7a4fb0"/><stop offset="1" stop-color="#4a3aa8"/></linearGradient>
       <linearGradient id="gFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2497d3"/><stop offset=".75" stop-color="#2497d3"/><stop offset="1" stop-color="#2497d3" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gFadeV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2497d3"/><stop offset=".75" stop-color="#2497d3"/><stop offset="1" stop-color="#2497d3" stop-opacity="0"/></linearGradient>
 
       <path id="namePath" d="M150 322 C 300 266, 560 214, 760 190"/>
       <path id="rail" d="M108 452 C 170 368, 420 290, 760 246 C 880 232, 960 230, 1022 232"/>
@@ -50,7 +52,7 @@
     <!-- the spine itself -->
     <g filter="url(#pen)" stroke="#26231f" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path id="spine" d="" stroke-width="3"/>
-      <path d="M572 496 C 650 420, 800 396, 880 440 C 950 480, 905 540, 862 580 C 832 610, 834 650, 838 696" stroke="#9a9790" stroke-width="2"/>
+      <path class="dk" d="M572 496 C 650 420, 800 396, 880 440 C 950 480, 905 540, 862 580 C 832 610, 834 650, 838 696" stroke="#9a9790" stroke-width="2"/>
     </g>
 
     <!-- ============ END ============ -->
@@ -63,80 +65,98 @@
 
   <svg class="marks" id="marksTop" viewBox="0 0 1120 6000" aria-hidden="true">
     <g id="deco-research-top">
-      <path d="M353 31 L 518 18 L 333 160" filter="url(#pen)" stroke="#26231f" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
-      <g filter="url(#pen)" stroke="#26231f" stroke-width="2.6" fill="none">
-        <path d="M999 189 L 967 268 L 918 332"/><path d="M967 268 L 1015 326"/>
-        <path d="M967 268 L 1058 232" stroke-dasharray="5 5"/>
-        <path d="M978 220 l 14 -4 M 975 228 l 14 -4" stroke-width="2"/>
+      <!-- one circle per paper (with the big circle): filled = published, open = in progress; built by js.
+           Split into a left and right cluster so the phone layout can set them side by side. -->
+      <g id="rtL">
+        <path d="M353 31 L 518 18 L 333 160" filter="url(#pen)" stroke="#26231f" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+        <g id="pcL"></g>
       </g>
-      <!-- one circle per paper (with the big circle): filled = published, open = in progress; built by js -->
-      <g id="papercircles"></g>
-      <text x="458" y="148" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="5" fill="#26231f">RESEARCH</text>
+      <g id="rtR">
+        <g filter="url(#pen)" stroke="#26231f" stroke-width="2.6" fill="none">
+          <path d="M999 189 L 967 268 L 918 332"/><path d="M967 268 L 1015 326"/>
+          <path d="M967 268 L 1058 232" stroke-dasharray="5 5"/>
+          <path d="M978 220 l 14 -4 M 975 228 l 14 -4" stroke-width="2"/>
+        </g>
+        <g id="pcR"></g>
+      </g>
+      <text class="dk" x="458" y="148" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="5" fill="#26231f">RESEARCH</text>
     </g>
 
     <!-- ============ TALKS ============ -->
     <g id="deco-talks">
-      <rect class="pf" x="197" y="7" width="40" height="40" fill="url(#gSq)" data-edge="#6a48b8"/>
-      <path class="pf" fill-rule="evenodd" d="M193 3 h48 v48 h-48 Z M198 8 v38 h38 v-38 Z" fill="url(#gRing)" data-op=".8"/>
-      <text x="290" y="44" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">TALKS</text>
-      <g id="talkrow"></g>
+      <g id="tk">
+        <rect class="pf" x="197" y="7" width="40" height="40" fill="url(#gSq)" data-edge="#6a48b8"/>
+        <path class="pf" fill-rule="evenodd" d="M193 3 h48 v48 h-48 Z M198 8 v38 h38 v-38 Z" fill="url(#gRing)" data-op=".8"/>
+        <g id="talkrow"></g>
+      </g>
+      <text class="dk" x="290" y="44" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">TALKS</text>
     </g>
 
     <!-- ============ DATA: one hexagon per CHORUS state, laid out like a tile map ============ -->
     <g id="deco-data">
-      <text x="212" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">DATA</text>
-      <g id="hexmap"></g>
-      <text x="640" y="352" font-family="Newsreader" font-style="italic" font-size="15" fill="#6b655c">one hexagon per CHORUS state · 26 of 50</text>
+      <text class="dk" x="212" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">DATA</text>
+      <g id="dt">
+        <g id="hexmap"></g>
+        <text x="640" y="352" font-family="Newsreader" font-style="italic" font-size="15" fill="#6b655c">one hexagon per CHORUS state · 26 of 50</text>
+      </g>
     </g>
 
     <!-- ============ NOTES ============ -->
     <g id="deco-notes" filter="url(#pen)" stroke="#26231f" fill="none" stroke-linecap="round">
-      <text x="560" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f" stroke="none">NOTES</text>
+      <text class="dk" x="560" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f" stroke="none">NOTES</text>
+      <g id="nt">
       <path d="M440 96 c 12 -10, 22 8, 34 0 s 22 -8, 34 0 s 22 6, 30 -2" stroke-width="2.2"/>
       <path d="M440 120 c 10 -8, 22 8, 34 0 s 20 -8, 32 1" stroke-width="2.2"/>
       <path d="M440 144 c 12 -10, 22 8, 34 0 s 22 -8, 26 0" stroke-width="2.2"/>
       <path d="M440 168 c 10 -8, 16 6, 22 0" stroke-width="2.2" stroke="#2497d3"/>
+      </g>
     </g>
 
     <!-- ============ CV: timeline ============ -->
     <g id="deco-cv">
-      <text x="230" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">CV</text>
-      <g id="timeline"></g>
+      <text class="dk" x="230" y="40" font-family="Newsreader" font-weight="500" font-size="34" letter-spacing="7" fill="#26231f">CV</text>
+      <g id="timeline" class="dk"></g>
+      <g id="timelineV" class="ph"></g>
     </g>
 
 
 
 
     <!-- header / about (fixed) -->
-    <circle cx="846" cy="102" r="13" fill="#26231f" filter="url(#pen)"/>
-    <circle cx="123" cy="630" r="14" fill="#26231f" filter="url(#pen)"/>
-    <path class="pf" d="M170 800 L 205 652 L 316 758 Z" fill="url(#gTri)"/>
-    <path d="M170 800 L 205 652 L 316 758 Z" fill="none" stroke="#26231f" stroke-width="2.6" stroke-linejoin="round" filter="url(#pen)"/>
-    <path class="pf" d="M552 482 L 600 504 L 566 530 Z" fill="#dc4b2c"/>
-    <path class="pf" d="M818 694 L 860 692 L 842 734 Z" fill="#dc4b2c"/>
-    <g filter="url(#pen)" stroke="#26231f" stroke-width="2" stroke-linejoin="round" fill="none">
-      <path d="M552 482 L 600 504 L 566 530 Z"/><path d="M818 694 L 860 692 L 842 734 Z"/>
+    <circle id="startNode" cx="846" cy="102" r="13" fill="#26231f" filter="url(#pen)"/>
+    <circle class="dk" cx="123" cy="630" r="14" fill="#26231f" filter="url(#pen)"/>
+    <g id="deco-about">
+      <path class="pf" d="M170 800 L 205 652 L 316 758 Z" fill="url(#gTri)"/>
+      <path d="M170 800 L 205 652 L 316 758 Z" fill="none" stroke="#26231f" stroke-width="2.6" stroke-linejoin="round" filter="url(#pen)"/>
+      <g font-family="Newsreader" font-weight="500" font-size="30" fill="#26231f">
+        <text x="240" y="632">A</text><text x="266" y="664">B</text><text x="292" y="694">O</text><text x="322" y="722">U</text><text x="352" y="752">T</text>
+      </g>
     </g>
-    <text font-family="Newsreader" font-weight="400" font-size="72" fill="#26231f" letter-spacing="-1">
-      <textPath href="#namePath" startOffset="15%">Galen Hall</textPath>
+    <g class="dk">
+      <path class="pf" d="M552 482 L 600 504 L 566 530 Z" fill="#dc4b2c"/>
+      <path class="pf" d="M818 694 L 860 692 L 842 734 Z" fill="#dc4b2c"/>
+      <g filter="url(#pen)" stroke="#26231f" stroke-width="2" stroke-linejoin="round" fill="none">
+        <path d="M552 482 L 600 504 L 566 530 Z"/><path d="M818 694 L 860 692 L 842 734 Z"/>
+      </g>
+    </g>
+    <text id="nameText" font-family="Newsreader" font-weight="400" font-size="72" fill="#26231f" letter-spacing="-1">
+      <textPath id="nameTP" href="#namePath" startOffset="15%">Galen Hall</textPath>
     </text>
-    <g id="navwords" font-family="Newsreader" font-style="italic" font-size="24" fill="#26231f">
+    <g id="navwords" class="dk" font-family="Newsreader" font-style="italic" font-size="24" fill="#26231f">
       <text data-go="about" style="cursor:pointer"><textPath href="#rail">about •</textPath></text>
       <text data-go="research" style="cursor:pointer"><textPath href="#rail">research •</textPath></text>
       <text data-go="talks" style="cursor:pointer"><textPath href="#rail">talks •</textPath></text>
       <text data-go="notes" style="cursor:pointer"><textPath href="#rail">notes •</textPath></text>
       <text data-go="data" style="cursor:pointer"><textPath href="#rail">data</textPath></text>
     </g>
-    <g font-family="Newsreader" font-weight="500" font-size="30" fill="#26231f">
-      <text x="240" y="632">A</text><text x="266" y="664">B</text><text x="292" y="694">O</text><text x="322" y="722">U</text><text x="352" y="752">T</text>
-    </g>
-    <path d="M52 52 L 236 50 L 238 266 L 52 268 Z M 52 268 L 262 266" fill="none" stroke="#26231f" stroke-width="3" filter="url(#pen)"/>
+    <path id="pframe" d="M52 52 L 236 50 L 238 266 L 52 268 Z M 52 268 L 262 266" fill="none" stroke="#26231f" stroke-width="3" filter="url(#pen)"/>
   </svg>
 
   <div class="portrait"><img src="images/portrait.jpg" alt="Portrait of Galen Hall" width="176" height="208"></div>
 
   <!-- ================= ABOUT ================= -->
   <div class="block about1" id="about">
+    <div class="band" id="band-about"></div>
     <h2 class="sr-only">About</h2>
     <p>I am a PhD student jointly between Physics and Sociology at the University of Michigan. My two wonderful advisors are Elizabeth Bruch and Mark Newman.</p>
     <p>I often label myself as a computational social scientist working in the complexity science tradition; basically, I want to develop and use creative theoretical models, paired with well-defined and abundant observational data, to help social science become more predictive, mechanistic, interpretable, and one day paradigmatic.</p>
@@ -149,7 +169,8 @@
 
   <!-- ================= RESEARCH ================= -->
   <div class="block research" id="research">
-    <h2 class="sr-only">Research</h2>
+    <div class="band" id="band-research"></div>
+    <h2 class="sr-only sh">Research</h2>
     <div class="spacer"></div>
     <p>I build and use computational models, network methods, and large observational datasets to study social systems. I am especially interested in interest groups, lobbying, climate politics, and how social science can become more predictive and mechanistic.</p>
     <div class="sub">Under review &amp; working papers</div>
@@ -178,7 +199,8 @@
 
   <!-- ================= TALKS ================= -->
   <div class="block talks" id="talks">
-    <h2 class="sr-only">Talks</h2>
+    <div class="band" id="band-talks"></div>
+    <h2 class="sr-only sh">Talks</h2>
     <ol class="list talks">
       <li><span class="t">Where Does Inferred Structure Come From? Attribution in Networks and Machine Learning.</span> <span class="m">SFI Informal Seminar, Santa Fe Institute, Santa Fe, NM, October 28, 2026. Host: Max Jerdee.</span></li>
       <li><span class="t">MetaOthello: A Controlled Study of Multiple World Models in Transformers.</span> <span class="m">Lightning talk, WM@Booth: Workshop on World Models, Chicago, IL, September 1, 2026.</span></li>
@@ -194,7 +216,8 @@
 
   <!-- ================= DATA ================= -->
   <div class="block data" id="data">
-    <h2 class="sr-only">Data</h2>
+    <div class="band" id="band-data"></div>
+    <h2 class="sr-only sh">Data</h2>
     <p class="big">CHORUS records the positions that organizations take on bills in US state legislatures.</p>
     <p>Which businesses, unions, advocacy groups and government bodies supported a bill, opposed it, or asked for changes, drawn from lobbying disclosures, hearing testimony and committee analyses. 26 states, 1997–2026.</p>
     <ol class="list" style="margin-top:6px">
@@ -206,13 +229,15 @@
 
   <!-- ================= NOTES ================= -->
   <div class="block notes" id="notes">
-    <h2 class="sr-only"><a href="notes/">Notes</a></h2>
+    <div class="band" id="band-notes"></div>
+    <h2 class="sr-only sh"><a href="notes/">Notes</a></h2>
     <p class="big">Planning to park some silly scribblings here. Under construction! <a class="inl" href="notes/">notes</a></p>
   </div>
 
   <!-- ================= CV ================= -->
   <div class="block cv" id="cv">
-    <h2 class="sr-only">CV</h2>
+    <div class="band" id="band-cv"></div>
+    <h2 class="sr-only sh">CV</h2>
     <div class="cols2">
       <div>
         <h4>Education</h4>

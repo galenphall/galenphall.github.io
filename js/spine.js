@@ -1,5 +1,5 @@
 // Layout, glyphs and the bead/trail engine for the spine homepage.
-import { HEAD, EXIT_C1, catmull, beadTargetY, cumMaxSamples, lenAtY, scaleFor } from './geometry.js';
+import { HEAD, EXIT_C1, catmull, beadTargetY, cumMaxSamples, lenAtY, scaleFor, modeFor, phoneWaypoints } from './geometry.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
@@ -29,7 +29,7 @@ const OPEN_PREF = ['M5', 'R4', 'R3', 'R2', 'R1', 'B', 'M1', 'M4', 'M2', 'M3', 'A
 const ROW_BLUES = ['#2497d3', '#2661aa', '#7cc6ea', '#2a78d6'];
 
 function buildPaperCircles(nPub, nWip) {
-  const g = $('papercircles'); g.innerHTML = '';
+  const gL = $('pcL'), gR = $('pcR'); gL.innerHTML = ''; gR.innerHTML = '';
   const need = Math.max(0, nPub + nWip - 1);            // the big circle is paper #1
   let slots = PAPER_SLOTS.slice(Math.max(0, PAPER_SLOTS.length - need));
   for (let k = 0; slots.length < need; k++)              // more papers than slots: extend the row leftward
@@ -39,6 +39,7 @@ function buildPaperCircles(nPub, nWip) {
   // draw in composition order (row, pair, molecule) so overlaps read the same as the mockup
   slots.sort((a, b) => PAPER_SLOTS.indexOf(a) - PAPER_SLOTS.indexOf(b));
   for (const s of slots) {
+    const g = (s.id === 'A' || s.id === 'B') ? gL : gR;
     if (open.has(s.id)) { mk('circle', { cx: s.cx, cy: s.cy, r: s.r, fill: PAPER, stroke: INK, 'stroke-width': s.w, filter: 'url(#pen)' }, g); continue; }
     mk('circle', { class: 'pf', cx: s.cx, cy: s.cy, r: s.r, fill: s.fill }, g);
     mk('circle', { cx: s.cx, cy: s.cy, r: s.r, fill: 'none', stroke: INK, 'stroke-width': s.w, filter: 'url(#pen)' }, g);
@@ -143,6 +144,7 @@ export function buildGlyphs() {
   buildTalkRow(document.querySelectorAll('.list.talks li').length);
   buildHexmap();
   buildTimeline();
+  buildTimelineV();
   pencilize();
 }
 
@@ -167,6 +169,7 @@ const SECTIONS = [
 export const TOPS = {};
 
 export function layoutDesktop() {
+  restoreDesktop();
   const a2 = $('about2');
   let y = a2.offsetTop + a2.offsetHeight;
   const pts = [[240, 752]];
@@ -182,6 +185,131 @@ export function layoutDesktop() {
   $('page').style.height = PH + 'px';
   document.querySelectorAll('svg.marks').forEach(m => { m.style.height = PH + 'px'; m.setAttribute('viewBox', `0 0 1120 ${PH}`); });
   return { d: HEAD + catmull(pts, EXIT_C1), endY: TOPS.end + 40, pageH: PH };
+}
+
+
+// ---------------------------------------------------------------- desktop restore
+
+// Attributes the phone layout changes, with their desktop values.
+const DESKTOP_ATTRS = [
+  ['namePath', 'd', 'M150 322 C 300 266, 560 214, 760 190'],
+  ['nameText', 'font-size', '72'],
+  ['nameTP', 'startOffset', '15%'],
+  ['startNode', 'cx', '846'], ['startNode', 'cy', '102'],
+  ['pframe', 'transform', ''],
+  ['deco-about', 'transform', ''], ['rtL', 'transform', ''], ['rtR', 'transform', ''],
+  ['tk', 'transform', ''], ['dt', 'transform', ''], ['nt', 'transform', ''], ['timelineV', 'transform', ''],
+];
+function restoreDesktop() {
+  for (const [id, a, v] of DESKTOP_ATTRS) v ? $(id).setAttribute(a, v) : $(id).removeAttribute(a);
+}
+
+// ---------------------------------------------------------------- phone layout
+
+// CV on phones: vertical timeline, years running down, bars as vertical strokes.
+function buildTimelineV() {
+  const tl = $('timelineV'); if (tl.childElementCount) return;
+  const T0 = 2016, T1 = 2027, Y0 = 28, PER = 24, yr = t => Y0 + (t - T0) * PER;
+  const label = (a, txt) => { mk('text', { 'font-family': 'Newsreader', ...a }, tl).textContent = txt; };
+  label({ x: 58, y: 12, 'font-size': 11, 'letter-spacing': 2, fill: '#6b655c' }, 'STUDY');
+  label({ x: 196, y: 12, 'font-size': 11, 'letter-spacing': 2, fill: '#6b655c' }, 'WORK');
+  const bars = [
+    [2016.67, 2020.4, 58, '#2661aa', 'Brown · Sc.B.', 96],
+    [2018.75, 2019.5, 76, '#6250d6', 'Oxford', 96],
+    [2023.67, 2026.95, 58, 'url(#gFadeV)', 'Michigan · Ph.D.', 96],
+    [2017.2, 2018.2, 196, '#e87ba4', 'Graphics Lab', 216],
+    [2018.45, 2018.7, 196, '#1baf7a', 'Harvard', 216],
+    [2019.5, 2020.2, 196, '#eda100', 'CDL (part-time)', 216],
+    [2020.2, 2023.55, 196, '#eb6834', 'Climate & Development Lab', 216],
+  ];
+  bars.forEach(([a, b, x, f, txt, lx], i) => {
+    const y = yr(a), h = yr(b) - yr(a);
+    mk('rect', { x, y, width: 14, height: h, fill: f, class: 'pf' }, tl);
+    if (!f.startsWith('url')) mk('rect', { x, y, width: 14, height: h, fill: 'none', stroke: INK, 'stroke-width': 1.6, filter: 'url(#pen)' }, tl);
+    const ly = i === 6 ? y + h / 2 + 5 : y + 11;
+    label({ x: lx, y: ly, 'font-style': 'italic', 'font-size': 13.5, fill: INK }, txt);
+  });
+  const ax = mk('g', { filter: 'url(#pen)', stroke: INK, fill: 'none' }, tl);
+  mk('path', { d: `M44 ${yr(T0)} L 44 ${yr(T1)}`, 'stroke-width': 2 }, ax);
+  for (let t = T0; t <= 2026; t++) {
+    mk('path', { d: `M38 ${yr(t)} L 50 ${yr(t)}`, 'stroke-width': 1.5 }, ax);
+    label({ x: 34, y: yr(t) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#6b655c' }, t);
+  }
+  const now = yr(2026.92);
+  mk('path', { d: `M44 ${now} L 236 ${now}`, stroke: '#dc4b2c', 'stroke-width': 1.5, 'stroke-dasharray': '3 5', fill: 'none' }, tl);
+  label({ x: 242, y: now + 4, 'font-style': 'italic', 'font-size': 13, fill: '#dc4b2c' }, 'now');
+}
+
+// Glyph bands: each section's marks, fitted into a band above its heading.
+// A piece is a list of groups sharing one transform; pieces sit side by side.
+const BANDS = [
+  { block: 'about', band: 'band-about', parents: [], pieces: [['deco-about']], maxK: .72, capH: 140 },
+  { block: 'research', band: 'band-research', parents: ['deco-research-top'], pieces: [['deco-research', 'rtL'], ['rtR']], maxK: 1, capH: 210 },
+  { block: 'talks', band: 'band-talks', parents: ['deco-talks'], pieces: [['tk']], maxK: 1, capH: 110 },
+  { block: 'data', band: 'band-data', parents: ['deco-data'], pieces: [['dt']], maxK: 1, capH: 260 },
+  { block: 'notes', band: 'band-notes', parents: ['deco-notes'], pieces: [['nt']], maxK: 1, capH: 90 },
+  { block: 'cv', band: 'band-cv', parents: ['deco-cv'], pieces: [['timelineV']], maxK: 1, capH: 320 },
+];
+const GAP = 18;
+
+function unionBBox(ids) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of ids) {
+    const b = $(id).getBBox();
+    x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+export function layoutPhone() {
+  const page = $('page'), W = page.clientWidth, GX = 34;
+  restoreDesktop();
+  for (const s of SECTIONS) { $(s.id).style.top = ''; s.deco.forEach(id => $(id).removeAttribute('transform')); }
+  $('about2').style.top = ''; $('about').style.top = '';
+
+  // header: photo frame, name on a short rising curve, start node under the menu
+  const fk = 92 / 184;
+  $('pframe').setAttribute('transform', `translate(${22 - 52 * fk} ${22 - 50 * fk}) scale(${fk})`);
+  $('namePath').setAttribute('d', `M124 120 C 180 106, 260 88, ${W - 20} 72`);
+  $('nameText').setAttribute('font-size', W < 400 ? '34' : '38');
+  $('nameTP').setAttribute('startOffset', '3%');
+  set($('startNode'), { cx: W - 32, cy: 104 });
+
+  // bands: size each from its pieces, then place the pieces once the text has flowed
+  const avail = W - 64 - 22;
+  const plans = BANDS.map(b => {
+    b.parents.forEach(id => $(id).removeAttribute('transform'));
+    const boxes = b.pieces.map(unionBBox);
+    const totalW = boxes.reduce((a, x) => a + x.w, 0) + GAP * (boxes.length - 1);
+    const maxH = Math.max(...boxes.map(x => x.h));
+    const k = Math.min(b.maxK, avail / totalW, b.capH / maxH);
+    $(b.band).style.height = Math.ceil(maxH * k + 14) + 'px';
+    return { b, boxes, k, maxH };
+  });
+  for (const { b, boxes, k, maxH } of plans) {
+    const blk = $(b.block), band = $(b.band);
+    let x = blk.offsetLeft;
+    const top = blk.offsetTop + band.offsetTop;
+    b.pieces.forEach((ids, i) => {
+      const bx = boxes[i], y = top + (maxH - bx.h) * k / 2;
+      const tf = `translate(${(x - bx.x * k).toFixed(1)} ${(y - bx.y * k).toFixed(1)}) scale(${k.toFixed(4)})`;
+      ids.forEach(id => $(id).setAttribute('transform', tf));
+      x += bx.w * k + GAP;
+    });
+  }
+
+  // spine: head sweeps under the name, then the gutter threads every block
+  const order = ['about', 'about2', 'research', 'talks', 'data', 'notes', 'cv'];
+  const blocks = order.map((id, i) => { const e = $(id); return { top: e.offsetTop, bottom: e.offsetTop + e.offsetHeight, swing: i % 2 ? 14 : 22 }; });
+  const end = $('end'), endY = end.offsetTop + 16;
+  $('deco-end').setAttribute('transform', `translate(${GX - 180} ${endY - 40})`);
+  const head = [[W - 32, 104], [W - 70, 134], [W * .55, 160], [150, 176], [70, 186]];
+  const pts = [...head, ...phoneWaypoints(blocks, GX), [GX, endY]];
+  for (const s of SECTIONS) TOPS[s.id] = $(s.id).offsetTop;
+
+  const PH = page.offsetHeight;
+  document.querySelectorAll('svg.marks').forEach(m => { m.style.height = PH + 'px'; m.setAttribute('viewBox', `0 0 ${W} ${PH}`); });
+  return { d: 'M' + pts[0].join(' ') + catmull(pts), endY, pageH: PH };
 }
 
 // ---------------------------------------------------------------- bead + trail
@@ -265,6 +393,12 @@ function frame() {
 }
 
 function placeBurger() {
+  if (mode === 'phone') {
+    const bx = document.documentElement.clientWidth - 60;
+    $('burger').style.transform = `translate(${bx}px, 10px)`;
+    $('menu').style.transform = `translate(${bx - 248}px, 10px)`;
+    return;
+  }
   const r = $('page').getBoundingClientRect(), k = B.scale;
   const bx = r.left + 1008 * k, by = Math.max(r.top + 210 * k, 20);
   $('burger').style.transform = `translate(${bx}px, ${by}px) scale(${k})`;
@@ -274,6 +408,7 @@ function placeBurger() {
 // ---------------------------------------------------------------- wiring
 
 function scrollToSection(id) {
+  if (mode === 'phone') { window.scrollTo({ top: Math.max(0, $(id).offsetTop - 16), behavior: 'smooth' }); return; }
   const y = id === 'about' ? 440 : (TOPS[id] ?? 0) - 120;
   window.scrollTo({ top: $('stage').offsetTop + y * B.scale, behavior: 'smooth' });
 }
@@ -286,16 +421,19 @@ function setMenu(open) {
 let pageH = 0;
 // Scale the desktop canvas to the window; the stage reserves the scaled height.
 function applyScale() {
-  const k = scaleFor(document.documentElement.clientWidth);
+  const k = mode === 'phone' ? 1 : scaleFor(document.documentElement.clientWidth);
   document.documentElement.style.setProperty('--s', k);
   $('stage').style.height = Math.ceil(pageH * k) + 'px';
   B.scale = k; B.last.sy = null;
   return k;
 }
 
+let mode = null;
 export function mount() {
+  mode = modeFor(window.innerWidth);
+  document.documentElement.classList.toggle('phone', mode === 'phone');
   buildGlyphs();
-  const { d, endY, pageH: h } = layoutDesktop();
+  const { d, endY, pageH: h } = mode === 'phone' ? layoutPhone() : layoutDesktop();
   pageH = h;
   const k = applyScale();
   initBead(d, { scale: k, endY });

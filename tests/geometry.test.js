@@ -31,3 +31,11 @@ test('modeFor', () => {
   assert.equal(modeFor(959), 'phone');
   assert.equal(modeFor(MODE_BREAK), 'desktop');
 });
+
+import { phoneWaypoints } from '../js/geometry.js';
+test('phoneWaypoints increasing and bounded', () => {
+  const p = phoneWaypoints([{ top: 100, bottom: 400, swing: 30 }, { top: 480, bottom: 900, swing: 50 }]);
+  for (let i = 1; i < p.length; i++) assert.ok(p[i][1] > p[i - 1][1]);
+  assert.ok(p.every(([x]) => x >= 20 && x <= 84));
+  assert.ok(p[0][1] <= 100 && p.at(-1)[1] >= 900);
+});
