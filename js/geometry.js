@@ -50,3 +50,11 @@ export function lenAtY(s, y) {
   const k = (y - s.y[lo]) / ((s.y[hi] - s.y[lo]) || 1);
   return s.len[lo] + (s.len[hi] - s.len[lo]) * k;
 }
+
+// Below this viewport width the phone composition takes over.
+export const MODE_BREAK = 960;
+export const modeFor = vw => (vw >= MODE_BREAK ? 'desktop' : 'phone');
+
+// Desktop canvas (1120px, designed for a 1170px window) scaled to the window,
+// capped so the texture tiles stay crisp on big monitors.
+export const scaleFor = vw => Math.min(vw / 1170, 1.25);

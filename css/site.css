@@ -1,7 +1,9 @@
 :root { --paper:#f8f6f1; --ink:#26231f; --muted:#6b655c; }
 * { box-sizing:border-box; }
-body { margin:0; min-width:1170px; background:var(--paper); color:#26231f; font-family:'Newsreader', Georgia, serif; }
-.page { position:relative; width:1120px; height:6000px; margin:0 auto; background:var(--paper); overflow:hidden;
+body { margin:0; background:var(--paper); color:#26231f; font-family:'Newsreader', Georgia, serif; }
+.stage { position:relative; overflow:hidden; }
+.page { position:absolute; left:50%; top:0; width:1120px; height:6000px; margin-left:-560px; background:var(--paper); overflow:hidden;
+        transform:scale(var(--s, 1)); transform-origin:top center;
         font-size:19px; line-height:1.55; }
 .marks { position:absolute; left:0; top:0; width:1120px; height:6000px; z-index:1; pointer-events:none; will-change:transform; }
 #trailsvg, #marksTop { z-index:2; }
@@ -46,10 +48,10 @@ a.inl { color:var(--ink); text-decoration:none; border-bottom:1.5px solid #2497d
 .dl { display:inline-block; margin-top:2px; font-style:italic; font-size:20px; }
 .dl a { color:var(--ink); text-decoration:none; border-bottom:2px solid #eb6834; }
 
-.burger { position:fixed; left:0; top:0; z-index:10; width:52px; height:48px; cursor:pointer; padding:0; border:0; background:none; color:inherit; }
+.burger { position:fixed; left:0; top:0; transform-origin:top left; z-index:10; width:52px; height:48px; cursor:pointer; padding:0; border:0; background:none; color:inherit; }
 .burger:focus-visible, .menu a:focus-visible { outline:2px solid #2497d3; outline-offset:3px; }
 .burger svg { width:52px; height:48px; overflow:visible; }
-.menu { position:fixed; left:0; top:0; z-index:9; pointer-events:none; width:300px; }
+.menu { position:fixed; left:0; top:0; transform-origin:top left; z-index:9; pointer-events:none; width:300px; }
 .menu::before { content:''; position:absolute; right:-40px; top:-40px; width:340px; height:400px; pointer-events:none;
         background:radial-gradient(ellipse 58% 52% at 68% 46%, var(--paper) 62%, rgba(248,246,241,0) 100%); opacity:0; transition:opacity .3s; }
 .menu.open::before { opacity:1; }

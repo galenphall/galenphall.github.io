@@ -1,5 +1,5 @@
 // Layout, glyphs and the bead/trail engine for the spine homepage.
-import { HEAD, EXIT_C1, catmull, beadTargetY, cumMaxSamples, lenAtY } from './geometry.js';
+import { HEAD, EXIT_C1, catmull, beadTargetY, cumMaxSamples, lenAtY, scaleFor } from './geometry.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
@@ -267,8 +267,8 @@ function frame() {
 function placeBurger() {
   const r = $('page').getBoundingClientRect(), k = B.scale;
   const bx = r.left + 1008 * k, by = Math.max(r.top + 210 * k, 20);
-  $('burger').style.transform = `translate(${bx}px, ${by}px)`;
-  $('menu').style.transform = `translate(${bx - 248}px, ${by}px)`;
+  $('burger').style.transform = `translate(${bx}px, ${by}px) scale(${k})`;
+  $('menu').style.transform = `translate(${bx - 248 * k}px, ${by}px) scale(${k})`;
 }
 
 // ---------------------------------------------------------------- wiring
@@ -283,11 +283,22 @@ function setMenu(open) {
   $('burger').setAttribute('aria-expanded', String(open));
 }
 
+let pageH = 0;
+// Scale the desktop canvas to the window; the stage reserves the scaled height.
+function applyScale() {
+  const k = scaleFor(document.documentElement.clientWidth);
+  document.documentElement.style.setProperty('--s', k);
+  $('stage').style.height = Math.ceil(pageH * k) + 'px';
+  B.scale = k; B.last.sy = null;
+  return k;
+}
+
 export function mount() {
   buildGlyphs();
-  const { d, endY } = layoutDesktop();
-  initBead(d, { scale: 1, endY });
-  B.last.sy = null;
+  const { d, endY, pageH: h } = layoutDesktop();
+  pageH = h;
+  const k = applyScale();
+  initBead(d, { scale: k, endY });
 }
 
 let wired = false;
@@ -298,7 +309,7 @@ function wire() {
   document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', e => {
     e.preventDefault(); setMenu(false); scrollToSection(el.dataset.go);
   }));
-  window.addEventListener('resize', () => { B.last.sy = null; });
+  window.addEventListener('resize', applyScale);
 }
 
 function start() {

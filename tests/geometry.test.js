@@ -20,3 +20,14 @@ test('lenAtY monotonic', () => {
   assert.equal(lenAtY(s, 8.5), 25);
   assert.equal(lenAtY(s, 99), 30);
 });
+
+import { scaleFor, modeFor, MODE_BREAK } from '../js/geometry.js';
+test('scaleFor', () => {
+  assert.equal(scaleFor(1170), 1);
+  assert.equal(scaleFor(3000), 1.25);
+  assert.ok(Math.abs(scaleFor(960) - 960 / 1170) < 1e-9);
+});
+test('modeFor', () => {
+  assert.equal(modeFor(959), 'phone');
+  assert.equal(modeFor(MODE_BREAK), 'desktop');
+});
