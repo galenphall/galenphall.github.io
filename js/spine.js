@@ -174,8 +174,20 @@ const SECTIONS = [
 ];
 export const TOPS = {};
 
+// Research figures sit beside the citation they illustrate, never overlapping each other.
+function placeFigs() {
+  let floor = 0;
+  document.querySelectorAll('.list li[data-fig]').forEach(li => {
+    const f = $(li.dataset.fig); if (!f) return;
+    const top = Math.max(li.offsetTop - 30, floor);
+    f.style.top = top + 'px';
+    floor = top + f.offsetHeight + 36;
+  });
+}
+
 export function layoutDesktop() {
   restoreDesktop();
+  placeFigs();
   const a2 = $('about2');
   let y = a2.offsetTop + a2.offsetHeight;
   const pts = [[240, 752]];

@@ -67,6 +67,13 @@ a.inl { color:var(--ink); text-decoration:none; border-bottom:1.5px solid #2497d
 
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 
+/* research figures (desktop): absolutely placed in the column left of the paper list; tops set by layout */
+.figcol { position:absolute; left:-325px; top:0; width:290px; }
+.rfig { position:absolute; left:0; width:290px; margin:0; }
+.rfig svg.fig { display:block; width:290px; height:auto; overflow:visible; }
+.rfig figcaption { margin-top:4px; font-size:14px; font-style:italic; line-height:1.35; color:var(--muted); text-align:center; }
+html.phone .figcol { display:none; }
+
 /* ---------------- phone composition (html.phone is set before first paint, then kept by js) ---------------- */
 .band, .ph { display:none; }
 html.phone .dk { display:none; }
