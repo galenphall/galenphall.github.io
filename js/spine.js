@@ -96,7 +96,8 @@ const BARS = [
   [2017.2, 2018.2, 190, '#e87ba4', 'Graphics Lab'],
   [2018.45, 2018.7, 222, '#1baf7a', 'Harvard', 1],
   [2019.5, 2020.2, 190, '#eda100', 'CDL (part-time)'],
-  [2020.2, 2023.55, 222, '#eb6834', 'Climate & Development Lab'],
+  [2020.2, 2023.55, 222, '#eb6834', 'Climate & Development Lab', 1],
+  [2022, 2026.95, 190, 'url(#gFadeW)', 'IvyWise · Master Tutor'],
 ];
 function buildTimeline() {
   const tl = $('timeline'); if (tl.childElementCount) return;
@@ -239,13 +240,13 @@ function buildTimelineV() {
     [2018.45, 2018.7, 196, '#1baf7a', 'Harvard', 216],
     [2019.5, 2020.2, 196, '#eda100', 'CDL (part-time)', 216],
     [2020.2, 2023.55, 196, '#eb6834', 'Climate & Development Lab', 216],
+    [2022, 2026.95, 214, 'url(#gFadeWV)', 'IvyWise', 234],   // runs alongside CDL, so it takes a second column
   ];
-  bars.forEach(([a, b, x, f, txt, lx], i) => {
+  bars.forEach(([a, b, x, f, txt, lx]) => {
     const y = yr(a), h = yr(b) - yr(a);
     mk('rect', { x, y, width: 14, height: h, fill: f, class: 'pf' }, tl);
     if (!f.startsWith('url')) mk('rect', { x, y, width: 14, height: h, fill: 'none', stroke: INK, 'stroke-width': 1.6, filter: 'url(#pen)' }, tl);
-    const ly = i === 6 ? y + h / 2 + 5 : y + 11;
-    label({ x: lx, y: ly, 'font-style': 'italic', 'font-size': 13.5, fill: INK }, txt);
+    label({ x: lx, y: y + 11, 'font-style': 'italic', 'font-size': 13.5, fill: INK }, txt);
   });
   const ax = mk('g', { filter: 'url(#pen)', stroke: INK, fill: 'none' }, tl);
   mk('path', { d: `M44 ${yr(T0)} L 44 ${yr(T1)}`, 'stroke-width': 2 }, ax);
